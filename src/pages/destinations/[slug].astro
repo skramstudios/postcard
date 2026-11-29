@@ -1,0 +1,35 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { findDestination } from '../../data/destinations';
+
+const dest = findDestination(Astro.params.slug ?? '');
+if (!dest) {
+  return new Response('No such destination', { status: 404 });
+}
+---
+<Layout title={`${dest.name} | Postcard`}>
+  <article>
+    <header class="dest-hero">
+      <img src={`/images/${dest.photo}`} alt={dest.photoAlt} width="1600" />
+      <div class="dest-title">
+        <p class="region">{dest.region}</p>
+        <h1>{dest.name}</h1>
+        <p class="tagline">{dest.tagline}</p>
+      </div>
+    </header>
+    <p class="intro">{dest.intro}</p>
+    <section aria-labelledby="stay">
+      <h2 id="stay">Where to stay</h2>
+      <ul class="resorts">
+        {dest.resorts.map((r) => (
+          <li class="resort">
+            <h3>{r.name}</h3>
+            <p>{r.blurb}</p>
+            <p class="price">From ${r.pricePerNight} a night</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <p class="back"><a href="/">Back to all destinations</a></p>
+  </article>
+</Layout>

@@ -1,0 +1,27 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { destinations } from '../data/destinations';
+---
+<Layout title="Postcard: places worth writing home about">
+  <section class="hero">
+    <h1>Places worth writing home about</h1>
+    <p>Four destinations, a handful of small resorts each, and nothing to pack but a hat.</p>
+  </section>
+  <section aria-labelledby="where">
+    <h2 id="where" class="sr-only">Destinations</h2>
+    <ul class="cards">
+      {destinations.map((d, i) => (
+        <li class={`card tilt-${i % 4}`}>
+          <a href={`/destinations/${d.slug}`} aria-label={`${d.name}, ${d.region}`}>
+            <img src={`/images/${d.photo}`} alt="" width="1600" loading={i < 2 ? 'eager' : 'lazy'} />
+            <span class="stamp" aria-hidden="true">{d.region}</span>
+            <span class="caption">
+              <span class="place">{d.name}</span>
+              <span class="line">{d.tagline}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Layout>

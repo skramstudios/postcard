@@ -1,0 +1,9 @@
+name: postcard
+
+services:
+  web:
+    build: .
+    image: postcard-web:local
+    ports:
+      - "${POSTCARD_PORT:-8780}:4321"
+    restart: "no"

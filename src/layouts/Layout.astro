@@ -1,0 +1,28 @@
+---
+import '../styles.css';
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <p class="banner" role="status">Demo site, nothing is booked</p>
+    <header class="masthead">
+      <a class="wordmark" href="/">Postcard</a>
+      <nav aria-label="Main">
+        <a href="/">Destinations</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="foot">
+      <p>Postcard is a demo app. Resorts, prices and stays are invented.</p>
+    </footer>
+  </body>
+</html>
