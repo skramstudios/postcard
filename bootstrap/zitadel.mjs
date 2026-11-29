@@ -1,13 +1,14 @@
 // Idempotent Zitadel setup for the demo stack, run by `ops.sh stack-up` inside the compose network.
-// It creates a project, an OIDC app for Postcard (PKCE, no client secret) and the demo user,
+// It creates a project, an OIDC app for Postcard (PKCE, no client secret) and two travellers (the demo user and
+// a guest, so the suite can show a resort filling up under two people),
 // each only if missing, and prints one line on stdout: ZITADEL_CLIENT_ID=<id>. Progress goes to stderr.
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 
 const issuer = new URL(process.env.ZITADEL_ISSUER);
 const base = new URL(process.env.ZITADEL_INTERNAL_URL ?? issuer.origin);
-const pat = readFileSync(process.env.ZITADEL_PAT_FILE ?? '/machinekey/bootstrap.pat', 'utf8').trim();
-const demo = JSON.parse(readFileSync(new URL('./demo-user.json', import.meta.url), 'utf8'));
+const pat = readFileSync('/machinekey/bootstrap.pat', 'utf8').trim();
+const travellers = ['demo-user.json', 'other-user.json'].map((f) => JSON.parse(readFileSync(new URL(`./${f}`, import.meta.url), 'utf8')));
 const log = (m) => process.stderr.write(`bootstrap: ${m}\n`);
 
 const redirectUris = [`http://localhost:${process.env.POSTCARD_PORT}/auth/callback`];
@@ -67,49 +68,49 @@ if (!project) {
 }
 const projectId = project.id;
 
+const oidcConfig = {
+  redirectUris,
+  postLogoutRedirectUris: [`http://localhost:${process.env.POSTCARD_PORT}/`],
+  responseTypes: ['OIDC_RESPONSE_TYPE_CODE'],
+  grantTypes: ['OIDC_GRANT_TYPE_AUTHORIZATION_CODE'],
+  appType: 'OIDC_APP_TYPE_WEB',
+  authMethodType: 'OIDC_AUTH_METHOD_TYPE_NONE',
+  devMode: true, // plain http redirect URIs, for localhost
+  idTokenUserinfoAssertion: true, // email and name in the ID token, so the app needs no userinfo call
+};
+
 let app = (await call('POST', `/management/v1/projects/${projectId}/apps/_search`, byName('Postcard web'))).result?.[0];
 let clientId = app?.oidcConfig?.clientId;
 if (!app) {
-  const made = await call('POST', `/management/v1/projects/${projectId}/apps/oidc`, {
-    name: 'Postcard web',
-    redirectUris,
-    postLogoutRedirectUris: [`http://localhost:${process.env.POSTCARD_PORT}/`],
-    responseTypes: ['OIDC_RESPONSE_TYPE_CODE'],
-    grantTypes: ['OIDC_GRANT_TYPE_AUTHORIZATION_CODE'],
-    appType: 'OIDC_APP_TYPE_WEB',
-    authMethodType: 'OIDC_AUTH_METHOD_TYPE_NONE',
-    devMode: true, // plain http redirect URIs, for localhost
-    idTokenUserinfoAssertion: true, // email and name in the ID token, so the app needs no userinfo call
-  });
+  const made = await call('POST', `/management/v1/projects/${projectId}/apps/oidc`, { name: 'Postcard web', ...oidcConfig });
   clientId = made.clientId;
   log('created app');
 } else {
   // Keep the redirect URIs current when POSTCARD_PORT or POSTCARD_PUBLIC_URL changed since the app was made.
-  await call('PUT', `/management/v1/projects/${projectId}/apps/${app.id}/oidc_config`, {
-    redirectUris,
-    postLogoutRedirectUris: [`http://localhost:${process.env.POSTCARD_PORT}/`],
-    responseTypes: ['OIDC_RESPONSE_TYPE_CODE'],
-    grantTypes: ['OIDC_GRANT_TYPE_AUTHORIZATION_CODE'],
-    appType: 'OIDC_APP_TYPE_WEB',
-    authMethodType: 'OIDC_AUTH_METHOD_TYPE_NONE',
-    devMode: true,
-    idTokenUserinfoAssertion: true,
-  }).catch((err) => log(`redirect URIs left as they were (${err.message.slice(0, 80)})`));
+  await call('PUT', `/management/v1/projects/${projectId}/apps/${app.id}/oidc_config`, oidcConfig).catch((err) =>
+    log(`redirect URIs left as they were (${err.message.slice(0, 80)})`),
+  );
   log('app exists');
 }
 
-const found = (await call('POST', '/management/v1/users/_search', byUserName(demo.username))).result?.[0];
-if (!found) {
-  await call('POST', '/management/v1/users/human/_import', {
-    userName: demo.username,
-    profile: { firstName: demo.firstName, lastName: demo.lastName, displayName: `${demo.firstName} ${demo.lastName}` },
-    email: { email: demo.username, isEmailVerified: true },
-    password: demo.password,
-    passwordChangeRequired: false,
-  });
-  log('created demo user');
-} else {
-  log('demo user exists');
+const findUser = async (userName) => (await call('POST', '/management/v1/users/_search', byUserName(userName))).result?.[0];
+
+for (const who of travellers) {
+  const found = await findUser(who.username);
+  if (!found) {
+    await call('POST', '/management/v1/users/human/_import', {
+      userName: who.username,
+      profile: { firstName: who.firstName, lastName: who.lastName, displayName: `${who.firstName} ${who.lastName}` },
+      email: { email: who.username, isEmailVerified: true },
+      password: who.password,
+      passwordChangeRequired: false,
+    });
+    // Zitadel's lookups trail its writes: wait until the user can be found, so a sign-in right after stack-up works.
+    for (let i = 0; i < 60 && !(await findUser(who.username)); i++) await new Promise((r) => setTimeout(r, 1000));
+    log(`created ${who.username}`);
+  } else {
+    log(`${who.username} exists`);
+  }
 }
 
 process.stdout.write(`ZITADEL_CLIENT_ID=${clientId}\n`);

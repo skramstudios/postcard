@@ -75,7 +75,6 @@ function postForm(path: string, form: Record<string, string>): Promise<{ status:
 export interface Identity {
   sub: string;
   email: string;
-  name: string;
 }
 
 /** Trades the code for tokens on the back channel, then checks the ID token's claims. */
@@ -99,5 +98,5 @@ export async function completeLogin(code: string, l: LoginState): Promise<Identi
   if (claims.nonce !== l.nonce) throw new Error('ID token nonce mismatch');
   if (typeof claims.exp !== 'number' || claims.exp < now) throw new Error('ID token expired');
   const email = String(claims.email ?? claims.preferred_username ?? '');
-  return { sub: String(claims.sub), email, name: String(claims.name ?? email) };
+  return { sub: String(claims.sub), email };
 }

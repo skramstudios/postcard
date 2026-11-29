@@ -6,6 +6,7 @@ export interface Resort {
   name: string;
   blurb: string;
   pricePerNight: number;
+  rooms: number; // how many stays the resort takes on one night
 }
 
 export interface Destination {
@@ -30,9 +31,9 @@ export const destinations: Destination[] = [
     photo: 'aruba.jpg',
     photoAlt: 'Palm trees and thatched sun shelters on a white sand beach in Aruba',
     resorts: [
-      { slug: 'palmera-cove', name: 'Palmera Cove', blurb: 'Thatched cabanas a few steps from the surf, with a breakfast terrace over the sand.', pricePerNight: 340 },
-      { slug: 'casa-divi', name: 'Casa Divi', blurb: 'A quiet twelve-room house behind the dunes, built around a shaded courtyard.', pricePerNight: 265 },
-      { slug: 'sol-y-brisa', name: 'Sol y Brisa', blurb: 'Family suites, a lagoon pool, and snorkel gear at the front desk.', pricePerNight: 410 },
+      { slug: 'palmera-cove', name: 'Palmera Cove', blurb: 'Thatched cabanas a few steps from the surf, with a breakfast terrace over the sand.', pricePerNight: 340, rooms: 3 },
+      { slug: 'casa-divi', name: 'Casa Divi', blurb: 'A quiet one-suite house behind the dunes, built around a shaded courtyard.', pricePerNight: 265, rooms: 1 },
+      { slug: 'sol-y-brisa', name: 'Sol y Brisa', blurb: 'Family suites, a lagoon pool, and snorkel gear at the front desk.', pricePerNight: 410, rooms: 4 },
     ],
   },
   {
@@ -45,9 +46,9 @@ export const destinations: Destination[] = [
     photo: 'fiji.jpg',
     photoAlt: 'A sandy beach and green hills above a turquoise lagoon in Fiji',
     resorts: [
-      { slug: 'vale-lagoon', name: 'Vale Lagoon', blurb: 'Eight thatched bures along a protected bay, with kayaks included.', pricePerNight: 385 },
-      { slug: 'reef-house', name: 'Reef House', blurb: 'A dive-friendly lodge with its own boat and a long communal table.', pricePerNight: 295 },
-      { slug: 'moana-ridge', name: 'Moana Ridge', blurb: 'Hillside villas with a view over the whole lagoon, and a path down to the sand.', pricePerNight: 520 },
+      { slug: 'vale-lagoon', name: 'Vale Lagoon', blurb: 'Eight thatched bures along a protected bay, with kayaks included.', pricePerNight: 385, rooms: 2 },
+      { slug: 'reef-house', name: 'Reef House', blurb: 'A dive-friendly lodge with its own boat and a long communal table.', pricePerNight: 295, rooms: 3 },
+      { slug: 'moana-ridge', name: 'Moana Ridge', blurb: 'Hillside villas with a view over the whole lagoon, and a path down to the sand.', pricePerNight: 520, rooms: 1 },
     ],
   },
   {
@@ -60,9 +61,9 @@ export const destinations: Destination[] = [
     photo: 'grand-canyon.jpg',
     photoAlt: 'Sunlit red cliffs and deep shadow in the Grand Canyon',
     resorts: [
-      { slug: 'rimstone-lodge', name: 'Rimstone Lodge', blurb: 'Stone cabins with porches that face the sunrise.', pricePerNight: 245 },
-      { slug: 'juniper-station', name: 'Juniper Station', blurb: 'A converted trading post with a fireplace lounge and a trail map on every table.', pricePerNight: 190 },
-      { slug: 'copper-mesa-inn', name: 'Copper Mesa Inn', blurb: 'Quiet rooms, a hot breakfast, and a shuttle to the rim at first light.', pricePerNight: 215 },
+      { slug: 'rimstone-lodge', name: 'Rimstone Lodge', blurb: 'Stone cabins with porches that face the sunrise.', pricePerNight: 245, rooms: 2 },
+      { slug: 'juniper-station', name: 'Juniper Station', blurb: 'A converted trading post with a fireplace lounge and a trail map on every table.', pricePerNight: 190, rooms: 3 },
+      { slug: 'copper-mesa-inn', name: 'Copper Mesa Inn', blurb: 'Quiet rooms, a hot breakfast, and a shuttle to the rim at first light.', pricePerNight: 215, rooms: 2 },
     ],
   },
   {
@@ -75,12 +76,16 @@ export const destinations: Destination[] = [
     photo: 'lake-louise.jpg',
     photoAlt: 'Two red canoes on a turquoise lake below snow-streaked mountains at Lake Louise',
     resorts: [
-      { slug: 'larch-hollow', name: 'Larch Hollow', blurb: 'Timber chalets in the trees, ten minutes on foot from the lakeshore.', pricePerNight: 360 },
-      { slug: 'glacier-point-lodge', name: 'Glacier Point Lodge', blurb: 'A lakeside lodge with a boathouse, a sauna, and a hall built for wet boots.', pricePerNight: 470 },
+      { slug: 'larch-hollow', name: 'Larch Hollow', blurb: 'Timber chalets in the trees, ten minutes on foot from the lakeshore.', pricePerNight: 360, rooms: 2 },
+      { slug: 'glacier-point-lodge', name: 'Glacier Point Lodge', blurb: 'A lakeside lodge with a boathouse, a sauna, and a hall built for wet boots.', pricePerNight: 470, rooms: 1 },
     ],
   },
 ];
 
 export function findDestination(slug: string): Destination | undefined {
   return destinations.find((d) => d.slug === slug);
+}
+
+export function findResort(dest: Destination | undefined, slug: string): Resort | undefined {
+  return dest?.resorts.find((r) => r.slug === slug);
 }

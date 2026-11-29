@@ -1,9 +1,8 @@
-import { expect, test } from '@playwright/test';
-import { cancelLeftovers, demo, fillLogin, signIn } from './support';
+import { demo, expect, fillLogin, signIn, signedOut, test } from './support';
+
+test.use({ storageState: signedOut });
 
 test.describe('sign in', () => {
-  test.afterEach(async ({ page }) => cancelLeftovers(page));
-
   test('@book @signin sending a signed-out visitor to Book lands on the sign-in page', async ({ page }) => {
     await page.goto('/destinations/aruba');
     await page.getByRole('link', { name: 'Book Casa Divi' }).click();

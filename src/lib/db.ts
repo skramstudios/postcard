@@ -2,13 +2,14 @@
 import pg from 'pg';
 import { settings } from './config';
 import { validateStay, type Stay, type StayCheck } from './booking';
+import { findDestination, findResort } from '../data/destinations';
+import { resortKey } from './search';
 
 export interface Trip extends Stay {
   id: number;
   destination: string;
   resort: string;
   nights: number;
-  createdAt: Date;
 }
 
 let pool: pg.Pool | undefined;
@@ -48,11 +49,10 @@ const rowToTrip = (r: Record<string, unknown>): Trip => ({
   checkIn: r.check_in as string,
   checkOut: r.check_out as string,
   nights: r.nights as number,
-  createdAt: r.created_at as Date,
 });
 
 const SELECT = `SELECT id, destination, resort, to_char(check_in, 'YYYY-MM-DD') AS check_in,
-  to_char(check_out, 'YYYY-MM-DD') AS check_out, (check_out - check_in) AS nights, created_at FROM reservations`;
+  to_char(check_out, 'YYYY-MM-DD') AS check_out, (check_out - check_in) AS nights FROM reservations`;
 
 export async function listTrips(traveller: string): Promise<Trip[]> {
   await ensureSchema();
@@ -60,24 +60,38 @@ export async function listTrips(traveller: string): Promise<Trip[]> {
   return rows.map(rowToTrip);
 }
 
-/** Validates against the traveller's own stays and inserts, serialised per traveller so two requests cannot both pass. */
-export async function holdStay(
-  traveller: string,
-  destination: string,
-  resort: string,
-  input: { checkIn: string; checkOut: string },
-  today: string,
-): Promise<StayCheck> {
+const DAY_COLUMNS = `to_char(check_in, 'YYYY-MM-DD') AS "checkIn", to_char(check_out, 'YYYY-MM-DD') AS "checkOut"`;
+
+/** Every traveller's stays that touch the stay's nights, by resort, for the search page. */
+export async function heldOverlapping(stay: Stay): Promise<Map<string, Stay[]>> {
   await ensureSchema();
+  const { rows } = await db().query(
+    `SELECT destination, resort, ${DAY_COLUMNS} FROM reservations WHERE check_in < $2 AND check_out > $1`,
+    [stay.checkIn, stay.checkOut],
+  );
+  const held = new Map<string, Stay[]>();
+  for (const r of rows) {
+    const key = resortKey(r.destination, r.resort);
+    held.set(key, [...(held.get(key) ?? []), { checkIn: r.checkIn, checkOut: r.checkOut }]);
+  }
+  return held;
+}
+
+/**
+ * Validates against the traveller's own stays and the resort's rooms, then inserts. The resort and the
+ * traveller are locked (always in that order), so two requests cannot both take the last room or overlap.
+ */
+export async function holdStay(traveller: string, destination: string, resort: string, input: Stay, today: string): Promise<StayCheck> {
+  await ensureSchema();
+  const rooms = findResort(findDestination(destination), resort)?.rooms ?? 0;
   const client = await db().connect();
   try {
     await client.query('BEGIN');
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [traveller]);
-    const existing = await client.query(
-      `SELECT to_char(check_in, 'YYYY-MM-DD') AS "checkIn", to_char(check_out, 'YYYY-MM-DD') AS "checkOut" FROM reservations WHERE traveller = $1`,
-      [traveller],
-    );
-    const check = validateStay(input, today, existing.rows as Stay[]);
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`resort:${resortKey(destination, resort)}`]);
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`traveller:${traveller}`]);
+    const own = await client.query(`SELECT ${DAY_COLUMNS} FROM reservations WHERE traveller = $1`, [traveller]);
+    const atResort = await client.query(`SELECT ${DAY_COLUMNS} FROM reservations WHERE destination = $1 AND resort = $2`, [destination, resort]);
+    const check = validateStay(input, today, own.rows as Stay[], { rooms, held: atResort.rows as Stay[] });
     if (check.ok) {
       await client.query(
         'INSERT INTO reservations (traveller, destination, resort, check_in, check_out) VALUES ($1, $2, $3, $4, $5)',

@@ -1,24 +1,25 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import { findDestination } from '../../../data/destinations';
+import { findDestination, findResort } from '../../../data/destinations';
 import { holdStay } from '../../../lib/db';
 import { MAX_NIGHTS } from '../../../lib/booking';
 
 const dest = findDestination(Astro.params.destination ?? '');
-const resort = dest?.resorts.find((r) => r.slug === Astro.params.resort);
+const resort = findResort(dest, Astro.params.resort ?? '');
 if (!dest || !resort) {
   return new Response('No such resort', { status: 404 });
 }
 
 const user = Astro.locals.user;
 if (!user) {
-  return Astro.redirect(`/auth/login?next=${encodeURIComponent(Astro.url.pathname)}`, 302);
+  return Astro.redirect(`/auth/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`, 302);
 }
 
 const today = new Date().toISOString().slice(0, 10);
 let errors: string[] = [];
-let checkIn = '';
-let checkOut = '';
+// A search result links here with its dates already filled in.
+let checkIn = Astro.url.searchParams.get('check-in') ?? '';
+let checkOut = Astro.url.searchParams.get('check-out') ?? '';
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
@@ -42,7 +43,7 @@ if (Astro.request.method === 'POST') {
         <ul>{errors.map((e) => <li>{e}</li>)}</ul>
       </div>
     )}
-    <form method="post" class="stay-form">
+    <form method="post" class="stay-form" aria-label="Stay dates">
       <label>Check-in <input type="date" name="check-in" value={checkIn} min={today} required /></label>
       <label>Check-out <input type="date" name="check-out" value={checkOut} min={today} required /></label>
       <button type="submit">Hold this stay</button>

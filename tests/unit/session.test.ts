@@ -3,7 +3,7 @@ import { readSession, sign, verify } from '../../src/lib/session';
 import { safeNext } from '../../src/lib/oidc';
 
 const secret = 'test-only-key';
-const who = { sub: '1', email: 'a@b.test', name: 'A', exp: 2_000_000_000 };
+const who = { sub: '1', email: 'a@b.test', exp: 2_000_000_000 };
 
 describe('session cookie', () => {
   it('round-trips a payload', () => {

@@ -1,4 +1,4 @@
-// Booking rules, pure: no clock, no database. Callers pass today and the traveller's existing stays.
+// Booking rules, pure: no clock, no database. Callers pass today, the traveller's existing stays and the resort's.
 
 export interface Stay {
   checkIn: string; // YYYY-MM-DD
@@ -30,9 +30,27 @@ export function overlaps(a: Stay, b: Stay): boolean {
   return a.checkIn < b.checkOut && b.checkIn < a.checkOut;
 }
 
+/** Rooms still free on the fullest night of the stay, given every stay held at the resort, whoever holds it. */
+export function roomsLeft(stay: Stay, rooms: number, held: Stay[]): number {
+  const from = parseDay(stay.checkIn);
+  const to = parseDay(stay.checkOut);
+  if (from === null || to === null) return rooms;
+  let fullest = 0;
+  for (let night = from; night < to; night++) {
+    const taken = held.filter((h) => (parseDay(h.checkIn) ?? Infinity) <= night && night < (parseDay(h.checkOut) ?? -Infinity)).length;
+    fullest = Math.max(fullest, taken);
+  }
+  return Math.max(0, rooms - fullest);
+}
+
+export interface ResortStays {
+  rooms: number;
+  held: Stay[]; // every traveller's stays at this resort
+}
+
 export type StayCheck = { ok: true; stay: Stay; nights: number } | { ok: false; errors: string[] };
 
-export function validateStay(input: { checkIn: string; checkOut: string }, today: string, existing: Stay[] = []): StayCheck {
+export function validateStay(input: Stay, today: string, existing: Stay[] = [], resort?: ResortStays): StayCheck {
   const errors: string[] = [];
   const checkIn = input.checkIn.trim();
   const checkOut = input.checkOut.trim();
@@ -50,6 +68,8 @@ export function validateStay(input: { checkIn: string; checkOut: string }, today
   if (nights > MAX_NIGHTS) errors.push(`A stay can be at most ${MAX_NIGHTS} nights.`);
   if (errors.length === 0 && existing.some((e) => overlaps(e, stay))) {
     errors.push('You already hold a stay on some of those nights.');
+  } else if (errors.length === 0 && resort && roomsLeft(stay, resort.rooms, resort.held) < 1) {
+    errors.push('That resort is full on some of those nights.');
   }
   return errors.length > 0 ? { ok: false, errors } : { ok: true, stay, nights };
 }

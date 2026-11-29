@@ -18,15 +18,16 @@ require_session_secret() {
   fi
 }
 
-# Starts Postgres and Zitadel, then creates the OIDC app and the demo user. Prints ZITADEL_CLIENT_ID=<id>.
+# Starts Postgres and Zitadel, then creates the OIDC app and the two travellers. Prints ZITADEL_CLIENT_ID=<id>.
 bootstrap_identity() {
   docker compose up -d --wait --wait-timeout 240 postgres zitadel >&2
-  docker compose run --rm -T bootstrap | tee /dev/stderr | sed -n 's/^\(ZITADEL_CLIENT_ID=.*\)$/\1/p' | tail -n 1
+  # stdout is the one id line (captured here); the script's progress goes to stderr and shows as it happens.
+  docker compose run --rm -T bootstrap | sed -n 's/^\(ZITADEL_CLIENT_ID=.*\)$/\1/p' | tail -n 1
 }
 
 wait_for_app() {
   local tries=60
-  until curl -fsS -o /dev/null "$URL/"; do
+  until curl -fs -o /dev/null "$URL/"; do
     tries=$((tries - 1))
     if [ "$tries" -le 0 ]; then
       echo "Postcard did not answer at $URL" >&2
@@ -61,8 +62,9 @@ case "${1:-help}" in
     pnpm install --frozen-lockfile
     pnpm test
     ;;
-  e2e) # Playwright specs, on this machine, against a running stack. N/M runs shard N of M; other args go to Playwright.
+  e2e) # Playwright tests, on this machine, against a running stack. N/M runs shard N of M; other args go to Playwright.
     shift
+    # ZITADEL_CLIENT_ID must be the running stack's (stack-up's lane value under skram); the run stops at once, saying so, if not.
     # A bare N/M first argument is one shard of M: ./ops.sh e2e 1/4
     if [[ "${1:-}" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]]; then
       set -- "--shard=$1" "${@:2}"
@@ -83,13 +85,14 @@ Targets:
   stack-up    Start the stack, set up sign-in, wait until the app answers
   stack-down  Stop the stack and remove its containers and volumes
   test        Run the unit tests
-  e2e [N/M]   Run the Playwright specs against the running stack; N/M runs shard N of M (1/4 to 4/4)
+  e2e [N/M]   Run the Playwright tests against the running stack; N/M runs shard N of M (1/4 to 4/4);
+              other arguments go to Playwright (e2e --workers 4)
   status      Show what the stack is running
   help        Show this help
 
 POSTCARD_PORT sets the app's port on this machine (default 8780); ZITADEL_PORT the sign-in's (default 8781).
 stack-up needs SESSION_SECRET in the environment and prints ZITADEL_CLIENT_ID=<id>; under skram
-it also leaves the id as a lane value.
+it also leaves the id as a lane value, which e2e receives and checks against the running stack.
 EOF
     ;;
   *)

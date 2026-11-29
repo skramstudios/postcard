@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { destinations } from '../../src/data/destinations';
+import { destinations, findDestination, findResort } from '../../src/data/destinations';
 
 const root = resolve(import.meta.dirname, '../..');
 const credits = readFileSync(resolve(root, 'CREDITS.md'), 'utf8');
@@ -17,13 +17,14 @@ describe('seed data', () => {
   });
 
   describe.each(destinations)('$name', (d) => {
-    it('has two or three resorts with a name, blurb and price', () => {
+    it('has two or three resorts with a name, blurb, price and room count', () => {
       expect(d.resorts.length).toBeGreaterThanOrEqual(2);
       expect(d.resorts.length).toBeLessThanOrEqual(3);
       for (const r of d.resorts) {
         expect(r.name.length).toBeGreaterThan(0);
         expect(r.blurb.length).toBeGreaterThan(0);
         expect(r.pricePerNight).toBeGreaterThan(0);
+        expect(Number.isInteger(r.rooms) && r.rooms >= 1).toBe(true);
       }
     });
 
@@ -35,5 +36,15 @@ describe('seed data', () => {
     it('has its photo named in CREDITS.md', () => {
       expect(credits).toContain(`public/images/${d.photo}`);
     });
+  });
+});
+
+describe('findResort', () => {
+  it('finds a resort inside its destination', () => {
+    expect(findResort(findDestination('fiji'), 'reef-house')?.name).toBe('Reef House');
+  });
+  it('is undefined for a missing destination or resort', () => {
+    expect(findResort(undefined, 'reef-house')).toBeUndefined();
+    expect(findResort(findDestination('fiji'), 'palmera-cove')).toBeUndefined();
   });
 });

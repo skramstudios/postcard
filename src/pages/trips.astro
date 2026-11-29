@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { findDestination } from '../data/destinations';
+import { findDestination, findResort } from '../data/destinations';
 import { cancelTrip, listTrips } from '../lib/db';
 import { stayCost } from '../lib/booking';
 
@@ -20,13 +20,13 @@ const trips = await listTrips(user.sub);
 const held = Astro.url.searchParams.get('held') === '1';
 const rows = trips.map((t) => {
   const dest = findDestination(t.destination);
-  const resort = dest?.resorts.find((r) => r.slug === t.resort);
+  const resort = findResort(dest, t.resort);
   return { ...t, destName: dest?.name ?? t.destination, resortName: resort?.name ?? t.resort, total: stayCost(t.nights, resort?.pricePerNight ?? 0) };
 });
 ---
 <Layout title="My trips | Postcard">
   <h1>My trips</h1>
-  {held && <p class="notice">Stay held. Nothing was charged.</p>}
+  {held && <p class="notice" role="status">Stay held. Nothing was charged.</p>}
   {rows.length === 0 ? (
     <p>No trips yet. <a href="/">Pick a destination</a> and hold a stay.</p>
   ) : (
@@ -37,7 +37,7 @@ const rows = trips.map((t) => {
           <p>{t.checkIn} to {t.checkOut}, {t.nights} {t.nights === 1 ? 'night' : 'nights'}, about ${t.total}</p>
           <form method="post">
             <input type="hidden" name="cancel" value={t.id} />
-            <button type="submit" aria-label={`Cancel ${t.resortName}, ${t.checkIn} to ${t.checkOut}`}>Cancel stay</button>
+            <button type="submit" aria-label={`Cancel stay at ${t.resortName}, ${t.checkIn} to ${t.checkOut}`}>Cancel stay</button>
           </form>
         </li>
       ))}

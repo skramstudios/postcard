@@ -1,11 +1,53 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { destinations } from '../data/destinations';
+import { validateStay } from '../lib/booking';
+import { heldOverlapping } from '../lib/db';
+import { availableResorts } from '../lib/search';
+
+// "Find a stay" is a GET form: the dates are in the address, so a result page can be shared or reloaded.
+const params = Astro.url.searchParams;
+const checkIn = params.get('check-in') ?? '';
+const checkOut = params.get('check-out') ?? '';
+const searched = params.has('check-in') || params.has('check-out');
+const today = new Date().toISOString().slice(0, 10);
+const check = searched ? validateStay({ checkIn, checkOut }, today) : undefined;
+const found = check?.ok ? availableResorts(destinations, check.stay, await heldOverlapping(check.stay)) : [];
 ---
 <Layout title="Postcard: places worth writing home about">
   <section class="hero">
     <h1>Places worth writing home about</h1>
     <p>Four destinations, a handful of small resorts each, and nothing to pack but a hat.</p>
+  </section>
+  <section aria-labelledby="find">
+    <h2 id="find" class="sr-only">Find a stay</h2>
+    <form method="get" action="/" class="stay-form search" aria-label="Find a stay">
+      <label>Check-in <input type="date" name="check-in" value={checkIn} min={today} required /></label>
+      <label>Check-out <input type="date" name="check-out" value={checkOut} min={today} required /></label>
+      <button type="submit">Show available resorts</button>
+    </form>
+    {check && !check.ok && (
+      <div class="problems" role="alert">
+        <ul>{check.errors.map((e) => <li>{e}</li>)}</ul>
+      </div>
+    )}
+    {check?.ok && (
+      <section aria-labelledby="available" class="available">
+        <h3 id="available">Available {check.stay.checkIn} to {check.stay.checkOut}</h3>
+        {found.length === 0 ? (
+          <p>No resort has a room free on all of those nights.</p>
+        ) : (
+          <ul class="found">
+            {found.map((r) => (
+              <li>
+                <strong>{r.resort}</strong>, {r.destination}: ${r.pricePerNight} a night, {r.roomsLeft} {r.roomsLeft === 1 ? 'room' : 'rooms'} left
+                <a class="book-link" href={`/book/${r.destinationSlug}/${r.slug}?check-in=${check.stay.checkIn}&check-out=${check.stay.checkOut}`} aria-label={`Book ${r.resort}`}>Book</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )}
   </section>
   <section aria-labelledby="where">
     <h2 id="where" class="sr-only">Destinations</h2>

@@ -75,3 +75,17 @@ button:focus-visible, .book-link:focus-visible { outline: 3px solid var(--sun); 
 .trips { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
 .trip { border-top: 4px solid var(--sea); padding-top: 0.75rem; }
 .trip h2 { font-size: 1.5rem; margin: 0 0 0.3rem; }
+
+.search { max-width: 36rem; margin: 0 0 1.5rem; }
+.available h3 { font-size: 1.5rem; margin: 1.5rem 0 0.75rem; }
+.found { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.found li { border-top: 4px solid var(--sea); padding-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: baseline; justify-content: space-between; }
+
+/* Phone width: the masthead wraps instead of scrolling sideways, and a long email breaks rather than clipping. */
+.masthead { flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.masthead nav { flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+.who span { overflow-wrap: anywhere; }
+@media (max-width: 40rem) {
+  .masthead { padding: 1rem 1.5rem; }
+  .who { flex-basis: 100%; }
+}
