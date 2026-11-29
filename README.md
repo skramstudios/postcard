@@ -60,6 +60,8 @@ export ZITADEL_CLIENT_ID=<id>   # the line above; later commands read it from th
 ./ops.sh stack-down
 ```
 
+The suite is 27 specs run by one browser, one at a time. `./ops.sh e2e 1/4` to `4/4` split it by spec file; every spec books its own dates and cancels what it held, so any shard passes alone, on this stack or on a stack of its own on another machine.
+
 `stack-up` refuses to run without `SESSION_SECRET` and writes no file. Set `POSTCARD_PORT` to use a port other than 8780. `./ops.sh help` lists every command.
 
 | Command | What it does |
@@ -68,7 +70,7 @@ export ZITADEL_CLIENT_ID=<id>   # the line above; later commands read it from th
 | `stack-up` | Starts Postgres, Zitadel and the app, creates the sign-in app and demo user (safe to run again), and waits until the app answers |
 | `stack-down` | Stops the stack and removes its containers and volumes |
 | `test` | Runs the unit tests |
-| `e2e` | Runs the Playwright specs against the running stack; installs Chromium if it is missing |
+| `e2e [N/M]` | Runs the Playwright specs against the running stack; installs Chromium if it is missing. `e2e 1/4` runs shard 1 of 4 |
 | `status` | Shows what the stack is running |
 
 ## Develop

@@ -5,7 +5,11 @@ const baseURL = process.env.POSTCARD_URL ?? `http://localhost:${process.env.POST
 
 export default defineConfig({
   testDir: 'e2e',
-  fullyParallel: true,
+  // One queue by default: one worker, one browser, working through the suite as a single CI job would.
+  // The split is `./ops.sh e2e 1/4`; shards divide whole spec files (in name order, by test count), so the
+  // files below each mix quick specs with signed-in ones. Every spec owns its data: a shard passes alone.
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [['list']],

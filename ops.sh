@@ -61,8 +61,12 @@ case "${1:-help}" in
     pnpm install --frozen-lockfile
     pnpm test
     ;;
-  e2e) # Playwright specs, on this machine, against a running stack. Extra args go to Playwright.
+  e2e) # Playwright specs, on this machine, against a running stack. N/M runs shard N of M; other args go to Playwright.
     shift
+    # A bare N/M first argument is one shard of M: ./ops.sh e2e 1/4
+    if [[ "${1:-}" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]]; then
+      set -- "--shard=$1" "${@:2}"
+    fi
     pnpm install --frozen-lockfile
     pnpm exec playwright install chromium
     POSTCARD_URL="$URL" pnpm e2e "$@"
@@ -79,7 +83,7 @@ Targets:
   stack-up    Start the stack, set up sign-in, wait until the app answers
   stack-down  Stop the stack and remove its containers and volumes
   test        Run the unit tests
-  e2e         Run the Playwright specs against the running stack
+  e2e [N/M]   Run the Playwright specs against the running stack; N/M runs shard N of M (1/4 to 4/4)
   status      Show what the stack is running
   help        Show this help
 
