@@ -1,6 +1,4 @@
-// The e2e target is the later job that receives ZITADEL_CLIENT_ID (under skram, the lane value stack-up left).
-// It checks the id against the one the running app sends to Zitadel, so a stale or missing id fails here, in words,
-// instead of as a sign-in timeout in the middle of the suite.
+// A stale or missing ZITADEL_CLIENT_ID fails here in words, not as a sign-in timeout mid-suite.
 
 /** What is wrong with the id this run received, or null. `loginLocation` is where the app's /auth/login redirects. */
 export function clientIdProblem(received: string | undefined, loginLocation: string | null): string | null {

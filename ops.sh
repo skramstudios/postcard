@@ -8,8 +8,7 @@ export POSTCARD_PORT="${POSTCARD_PORT:-8780}"
 export ZITADEL_PORT="${ZITADEL_PORT:-8781}"
 URL="http://localhost:${POSTCARD_PORT}"
 
-# SESSION_SECRET signs the session cookie. skram passes it from the vault (secrets: in its config);
-# without skram, export it yourself. No script here writes it to a file or prints it.
+# SESSION_SECRET: skram passes it from the vault, otherwise export it; never written to a file or printed.
 require_session_secret() {
   if [ -z "${SESSION_SECRET:-}" ]; then
     echo "SESSION_SECRET is not set. With skram, list postcard/SESSION_SECRET under the project's secrets:" >&2
@@ -18,7 +17,6 @@ require_session_secret() {
   fi
 }
 
-# Starts Postgres and Zitadel, then creates the OIDC app and the two travellers. Prints ZITADEL_CLIENT_ID=<id>.
 bootstrap_identity() {
   docker compose up -d --wait --wait-timeout 240 postgres zitadel >&2
   # stdout is the one id line (captured here); the script's progress goes to stderr and shows as it happens.
@@ -65,7 +63,6 @@ case "${1:-help}" in
   e2e) # Playwright tests, on this machine, against a running stack. N/M runs shard N of M; other args go to Playwright.
     shift
     # ZITADEL_CLIENT_ID must be the running stack's (stack-up's lane value under skram); the run stops at once, saying so, if not.
-    # A bare N/M first argument is one shard of M: ./ops.sh e2e 1/4
     if [[ "${1:-}" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]]; then
       set -- "--shard=$1" "${@:2}"
     fi

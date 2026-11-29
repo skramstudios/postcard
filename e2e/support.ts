@@ -61,8 +61,7 @@ const day = (offset: number) => new Date(Date.now() + offset * DAY_MS).toISOStri
 export const today = () => day(0);
 export const daysFromNow = day;
 
-// A test's stays fall in a block of dates of its own, picked at random: 64 days each, over some 7000 years, so two
-// tests (in one run, or in shards started at once) hold the same resort on the same night about once in 40000 pairs.
+// Each test's stays fall in a random 64-day block of 40000, so concurrent tests rarely hold the same resort night.
 const BLOCK_DAYS = 64;
 const BLOCKS = 40_000;
 
@@ -81,19 +80,17 @@ async function cancelOwn(page: Page, made: Stay[]) {
 
 export const test = base.extend<
   {
-    /** The dates of one stay, in this test's own block; the test cancels them when it ends, pass or fail. */
+    /** Dates of one stay in this test's own block; cancelled when the test ends. */
     stayDates: (nights?: number, startOffset?: number) => Stay;
-    /** A page signed in as the guest, the second traveller. */
     guestPage: Page;
   },
   { demoState: State; guestState: State }
 >({
-  // Each worker signs in once per traveller; every test's context starts from that state.
   demoState: [async ({ browser }, use) => use(await signedInState(browser, demo)), { scope: 'worker' }],
   guestState: [async ({ browser }, use) => use(await signedInState(browser, guest)), { scope: 'worker' }],
   storageState: async ({ demoState }, use) => use(demoState),
 
-  // Depends on both travellers' pages, so it is torn down first, while they are open: the cleanup uses them.
+  // Torn down first, while both pages are open: the cleanup uses them.
   stayDates: async ({ page, guestPage }, use) => {
     const made: Stay[] = [];
     const block = 60 + Math.floor(Math.random() * BLOCKS) * BLOCK_DAYS;

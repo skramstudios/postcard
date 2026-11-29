@@ -1,5 +1,4 @@
 // Fixed seed data: every run, and every recording, shows the same screens.
-// All resorts are invented.
 
 export interface Resort {
   slug: string;

@@ -1,7 +1,6 @@
 import { expect, findStay, holdStay, test } from './support';
 
-// Casa Divi has one room and Palmera Cove three (src/data/destinations.ts). The guest is a second traveller,
-// so these are stays by different people on the same resort.
+// Casa Divi has one room, Palmera Cove three (src/data/destinations.ts); the guest is a second traveller.
 const full = 'That resort is full on some of those nights.';
 
 test.describe('availability', () => {

@@ -17,7 +17,6 @@ if (!user) {
 
 const today = new Date().toISOString().slice(0, 10);
 let errors: string[] = [];
-// A search result links here with its dates already filled in.
 let checkIn = Astro.url.searchParams.get('check-in') ?? '';
 let checkOut = Astro.url.searchParams.get('check-out') ?? '';
 

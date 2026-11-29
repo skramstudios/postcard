@@ -1,7 +1,4 @@
-// Idempotent Zitadel setup for the demo stack, run by `ops.sh stack-up` inside the compose network.
-// It creates a project, an OIDC app for Postcard (PKCE, no client secret) and two travellers (the demo user and
-// a guest, so the suite can show a resort filling up under two people),
-// each only if missing, and prints one line on stdout: ZITADEL_CLIENT_ID=<id>. Progress goes to stderr.
+// Idempotent Zitadel setup, run by `ops.sh stack-up`; prints ZITADEL_CLIENT_ID=<id> on stdout, progress on stderr.
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 

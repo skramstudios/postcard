@@ -1,7 +1,6 @@
 import { demo, expect, signedOut, test } from './support';
 import type { Page } from '@playwright/test';
 
-// A phone is 390 px wide. Nothing may scroll sideways, and the masthead (wordmark, links, email, Sign out) fits.
 test.use({ viewport: { width: 390, height: 844 } });
 
 async function expectNoSidewaysScroll(page: Page) {

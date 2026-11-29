@@ -77,10 +77,7 @@ export async function heldOverlapping(stay: Stay): Promise<Map<string, Stay[]>> 
   return held;
 }
 
-/**
- * Validates against the traveller's own stays and the resort's rooms, then inserts. The resort and the
- * traveller are locked (always in that order), so two requests cannot both take the last room or overlap.
- */
+/** Validates, then inserts under resort and traveller locks (in that order) so two requests cannot take the last room or overlap. */
 export async function holdStay(traveller: string, destination: string, resort: string, input: Stay, today: string): Promise<StayCheck> {
   await ensureSchema();
   const rooms = findResort(findDestination(destination), resort)?.rooms ?? 0;
