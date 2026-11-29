@@ -2,6 +2,7 @@
 import '../styles.css';
 interface Props { title: string }
 const { title } = Astro.props;
+const user = Astro.locals.user;
 ---
 <!doctype html>
 <html lang="en">
@@ -16,6 +17,15 @@ const { title } = Astro.props;
       <a class="wordmark" href="/">Postcard</a>
       <nav aria-label="Main">
         <a href="/">Destinations</a>
+        <a href="/trips">My trips</a>
+        {user ? (
+          <form method="post" action="/auth/logout" class="who">
+            <span>{user.email}</span>
+            <button type="submit">Sign out</button>
+          </form>
+        ) : (
+          <a href="/auth/login">Sign in</a>
+        )}
       </nav>
     </header>
     <main>

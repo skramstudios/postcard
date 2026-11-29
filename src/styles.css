@@ -57,3 +57,21 @@ article h2 { font-size: 2rem; margin: 0 0 1.25rem; }
 
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 @media (max-width: 40rem) { .card { transform: none !important; } .dest-hero { margin: 0 -1.5rem; } }
+
+.masthead nav { display: flex; gap: 1.25rem; align-items: baseline; }
+.who { display: inline-flex; gap: 0.6rem; align-items: baseline; margin: 0; font-size: 0.95rem; }
+.who span { color: var(--muted); }
+button, .book-link { font: 600 1rem var(--sans); padding: 0.5rem 1rem; border: 2px solid var(--sea); background: var(--sea); color: #fff; border-radius: 0.25rem; cursor: pointer; text-decoration: none; display: inline-block; }
+.who button, .trip button { background: transparent; color: var(--sea); }
+button:focus-visible, .book-link:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+.book { max-width: 36rem; padding-top: 2rem; }
+.book h1 { font-size: 2.5rem; margin: 0 0 0.5rem; }
+.stay-form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.stay-form label { display: grid; gap: 0.25rem; font-weight: 600; }
+.stay-form input { font: inherit; padding: 0.5rem; border: 1px solid var(--line); border-radius: 0.25rem; }
+.problems { border-left: 4px solid #b3261e; background: #fdecea; padding: 0.5rem 1rem; }
+.problems ul { margin: 0; padding-left: 1.2rem; }
+.notice { background: #e6f4ea; padding: 0.6rem 1rem; border-left: 4px solid #2e7d32; }
+.trips { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+.trip { border-top: 4px solid var(--sea); padding-top: 0.75rem; }
+.trip h2 { font-size: 1.5rem; margin: 0 0 0.3rem; }

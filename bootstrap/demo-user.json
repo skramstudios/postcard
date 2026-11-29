@@ -1,0 +1,7 @@
+{
+  "_note": "Demo data for a throwaway local stack. This password protects nothing real; the stack and its users are deleted by stack-down.",
+  "username": "demo@postcard.test",
+  "password": "Postcard-Demo-1!",
+  "firstName": "Demo",
+  "lastName": "Traveller"
+}

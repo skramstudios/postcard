@@ -1,9 +1,110 @@
 name: postcard
 
+# Postgres and Zitadel are for this demo only and are deleted by stack-down.
+# Nothing here holds a secret: SESSION_SECRET and ZITADEL_CLIENT_ID come from the environment of whoever runs compose.
+
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: postcard
+      POSTGRES_HOST_AUTH_METHOD: trust # not published to the host; only this stack's containers reach it
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postcard"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  machinekey-perms:
+    image: alpine:3.20
+    command: chown 1000:1000 /machinekey
+    volumes:
+      - zitadel-machinekey:/machinekey
+    restart: "no"
+
+  zitadel:
+    image: ghcr.io/zitadel/zitadel:v4.17.3
+    command: start-from-init --masterkeyFromEnv --tlsMode disabled
+    environment:
+      ZITADEL_MASTERKEY: demo-only-masterkey-for-postcard # 32 characters; encrypts a database that stack-down deletes
+      ZITADEL_DATABASE_POSTGRES_HOST: postgres
+      ZITADEL_DATABASE_POSTGRES_PORT: 5432
+      ZITADEL_DATABASE_POSTGRES_DATABASE: zitadel
+      ZITADEL_DATABASE_POSTGRES_USER_USERNAME: postgres
+      ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE: disable
+      ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME: postgres
+      ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE: disable
+      # The issuer is the same for the browser and for the web container: http://localhost:${ZITADEL_PORT}.
+      ZITADEL_EXTERNALDOMAIN: localhost
+      ZITADEL_EXTERNALPORT: ${ZITADEL_PORT:-8781}
+      ZITADEL_EXTERNALSECURE: "false"
+      ZITADEL_TLS_ENABLED: "false"
+      # A new v4 instance defaults to login v2; skram-tunnel's zitadel preset expects v1.
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "false"
+      # No "set up 2-factor" interstitial after the password step.
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_MFAINITSKIPLIFETIME: 0s
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED: "false"
+      ZITADEL_FIRSTINSTANCE_ORG_MACHINE_MACHINE_USERNAME: postcard-bootstrap
+      ZITADEL_FIRSTINSTANCE_ORG_MACHINE_MACHINE_NAME: Postcard bootstrap
+      ZITADEL_FIRSTINSTANCE_PATPATH: /machinekey/bootstrap.pat
+      ZITADEL_FIRSTINSTANCE_ORG_MACHINE_PAT_EXPIRATIONDATE: "2035-01-01T00:00:00Z"
+    volumes:
+      - zitadel-machinekey:/machinekey
+    ports:
+      - "${ZITADEL_PORT:-8781}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      machinekey-perms:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/app/zitadel", "ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  # Creates Postcard's OIDC app and the demo user, then prints ZITADEL_CLIENT_ID=... (run by ops.sh stack-up).
+  bootstrap:
+    image: node:22-alpine
+    profiles: ["bootstrap"]
+    command: node /bootstrap/zitadel.mjs
+    environment:
+      POSTCARD_PORT: ${POSTCARD_PORT:-8780}
+      POSTCARD_PUBLIC_URL: ${POSTCARD_PUBLIC_URL:-}
+      ZITADEL_ISSUER: http://localhost:${ZITADEL_PORT:-8781}
+      ZITADEL_INTERNAL_URL: http://zitadel:8080
+    volumes:
+      - ./bootstrap:/bootstrap:ro
+      - zitadel-machinekey:/machinekey:ro
+    depends_on:
+      zitadel:
+        condition: service_healthy
+
   web:
     build: .
     image: postcard-web:local
     ports:
       - "${POSTCARD_PORT:-8780}:4321"
+    environment:
+      - SESSION_SECRET # passed through from the environment, never written to a file
+      - ZITADEL_CLIENT_ID
+      - POSTCARD_PORT
+      - POSTCARD_PUBLIC_URL
+      - ZITADEL_PORT
+      - ZITADEL_ISSUER=${ZITADEL_ISSUER:-http://localhost:${ZITADEL_PORT:-8781}}
+      - ZITADEL_INTERNAL_URL=http://zitadel:8080
+      - DATABASE_URL=postgres://postgres@postgres:5432/postcard
+    depends_on:
+      postgres:
+        condition: service_healthy
+      zitadel:
+        condition: service_healthy
     restart: "no"
+
+volumes:
+  postgres-data:
+  zitadel-machinekey:

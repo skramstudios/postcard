@@ -5,7 +5,24 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 export POSTCARD_PORT="${POSTCARD_PORT:-8780}"
+export ZITADEL_PORT="${ZITADEL_PORT:-8781}"
 URL="http://localhost:${POSTCARD_PORT}"
+
+# SESSION_SECRET signs the session cookie. skram passes it from the vault (secrets: in its config);
+# without skram, export it yourself. No script here writes it to a file or prints it.
+require_session_secret() {
+  if [ -z "${SESSION_SECRET:-}" ]; then
+    echo "SESSION_SECRET is not set. With skram, list postcard/SESSION_SECRET under the project's secrets:" >&2
+    echo "(see README); without it, export SESSION_SECRET=<any long random string> first." >&2
+    exit 1
+  fi
+}
+
+# Starts Postgres and Zitadel, then creates the OIDC app and the demo user. Prints ZITADEL_CLIENT_ID=<id>.
+bootstrap_identity() {
+  docker compose up -d --wait --wait-timeout 240 postgres zitadel >&2
+  docker compose run --rm -T bootstrap | tee /dev/stderr | sed -n 's/^\(ZITADEL_CLIENT_ID=.*\)$/\1/p' | tail -n 1
+}
 
 wait_for_app() {
   local tries=60
@@ -24,10 +41,18 @@ case "${1:-help}" in
   build) # Build the app image.
     docker compose build
     ;;
-  stack-up) # Start the stack and wait until the app answers.
-    docker compose up -d --build
+  stack-up) # Start the stack, set up sign-in, wait until the app answers.
+    require_session_secret
+    line="$(bootstrap_identity)"
+    [ -n "$line" ] || { echo "Zitadel setup did not report a client id" >&2; exit 1; }
+    export "$line"
+    # Under skram this file is the lane's value store: later jobs on the lane receive ZITADEL_CLIENT_ID.
+    if [ -n "${SKRAM_LANE_ENV:-}" ]; then echo "$line" >>"$SKRAM_LANE_ENV"; fi
+    docker compose up -d --build web
     wait_for_app
     echo "Postcard is up at $URL"
+    echo "Sign in with the demo user from bootstrap/demo-user.json."
+    echo "$line"
     ;;
   stack-down) # Stop the stack and remove its containers and volumes.
     docker compose down --volumes --remove-orphans
@@ -51,14 +76,16 @@ Usage: ./ops.sh <target>
 
 Targets:
   build       Build the app image
-  stack-up    Start the stack and wait until the app answers
+  stack-up    Start the stack, set up sign-in, wait until the app answers
   stack-down  Stop the stack and remove its containers and volumes
   test        Run the unit tests
   e2e         Run the Playwright specs against the running stack
   status      Show what the stack is running
   help        Show this help
 
-POSTCARD_PORT sets the port on this machine (default 8780).
+POSTCARD_PORT sets the app's port on this machine (default 8780); ZITADEL_PORT the sign-in's (default 8781).
+stack-up needs SESSION_SECRET in the environment and prints ZITADEL_CLIENT_ID=<id>; under skram
+it also leaves the id as a lane value.
 EOF
     ;;
   *)

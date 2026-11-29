@@ -26,6 +26,7 @@ if (!dest) {
             <h3>{r.name}</h3>
             <p>{r.blurb}</p>
             <p class="price">From ${r.pricePerNight} a night</p>
+            <p><a class="book-link" href={`/book/${dest.slug}/${r.slug}`} aria-label={`Book ${r.name}`}>Book</a></p>
           </li>
         ))}
       </ul>

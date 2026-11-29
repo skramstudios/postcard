@@ -1,0 +1,52 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import { findDestination } from '../../../data/destinations';
+import { holdStay } from '../../../lib/db';
+import { MAX_NIGHTS } from '../../../lib/booking';
+
+const dest = findDestination(Astro.params.destination ?? '');
+const resort = dest?.resorts.find((r) => r.slug === Astro.params.resort);
+if (!dest || !resort) {
+  return new Response('No such resort', { status: 404 });
+}
+
+const user = Astro.locals.user;
+if (!user) {
+  return Astro.redirect(`/auth/login?next=${encodeURIComponent(Astro.url.pathname)}`, 302);
+}
+
+const today = new Date().toISOString().slice(0, 10);
+let errors: string[] = [];
+let checkIn = '';
+let checkOut = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  checkIn = String(form.get('check-in') ?? '');
+  checkOut = String(form.get('check-out') ?? '');
+  const result = await holdStay(user.sub, dest.slug, resort.slug, { checkIn, checkOut }, today);
+  if (result.ok) {
+    return Astro.redirect('/trips?held=1', 303);
+  }
+  errors = result.errors;
+}
+---
+<Layout title={`Book ${resort.name} | Postcard`}>
+  <article class="book">
+    <p class="region">{dest.name}</p>
+    <h1>Book {resort.name}</h1>
+    <p>{resort.blurb}</p>
+    <p class="price">${resort.pricePerNight} a night. Up to {MAX_NIGHTS} nights. Nothing is charged.</p>
+    {errors.length > 0 && (
+      <div class="problems" role="alert">
+        <ul>{errors.map((e) => <li>{e}</li>)}</ul>
+      </div>
+    )}
+    <form method="post" class="stay-form">
+      <label>Check-in <input type="date" name="check-in" value={checkIn} min={today} required /></label>
+      <label>Check-out <input type="date" name="check-out" value={checkOut} min={today} required /></label>
+      <button type="submit">Hold this stay</button>
+    </form>
+    <p class="back"><a href={`/destinations/${dest.slug}`}>Back to {dest.name}</a></p>
+  </article>
+</Layout>

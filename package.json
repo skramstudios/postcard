@@ -5,7 +5,9 @@
   "type": "module",
   "license": "Apache-2.0",
   "packageManager": "pnpm@12.23.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -15,11 +17,13 @@
   },
   "dependencies": {
     "@astrojs/node": "^9.5.5",
-    "astro": "^5.18.2"
+    "astro": "^5.18.2",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
   }
